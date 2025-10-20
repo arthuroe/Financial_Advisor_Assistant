@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: jump-ai-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jump-ai-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: jump-ai-redis
+          property: connectionString
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: HUBSPOT_CLIENT_ID
+        sync: false
+      - key: HUBSPOT_CLIENT_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://jump-ai-frontend.onrender.com
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: jump-ai-backend
+          property: host
+
+  - type: web
+    name: jump-ai-frontend
+    env: node
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm start
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: jump-ai-backend
+          property: host
+
+databases:
+  - name: jump-ai-db
+    databaseName: jump_ai
+    user: jump_ai_user
+    postgresMajorVersion: 15
+
+  - name: jump-ai-redis
+    type: redis
